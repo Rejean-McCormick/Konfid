@@ -30,7 +30,14 @@ def _chain_digest(tenant: str, sequence: int, event_digest: str, prev_digest: st
 
 def upgrade() -> None:
     op.add_column("approval_policies", sa.Column("operator_required", sa.Boolean(), nullable=True))
-    op.execute("UPDATE approval_policies SET operator_required = 0 WHERE operator_required IS NULL")
+    approval_policies = sa.table(
+        "approval_policies", sa.column("operator_required", sa.Boolean())
+    )
+    op.execute(
+        approval_policies.update()
+        .where(approval_policies.c.operator_required.is_(None))
+        .values(operator_required=sa.false())
+    )
     with op.batch_alter_table("approval_policies") as batch:
         batch.alter_column("operator_required", nullable=False, server_default=sa.false())
 
