@@ -356,3 +356,13 @@ class RateLimitBucket(Base):
     window_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class SealAuthorization(Base):
+    __tablename__ = "seal_authorizations"
+
+    operation_key: Mapped[str] = mapped_column(String(71), primary_key=True)
+    request_digest: Mapped[str] = mapped_column(String(71))
+    decision_id: Mapped[str] = mapped_column(String(256))
+    expires_at: Mapped[int] = mapped_column(Integer)
+    proof: Mapped[str] = mapped_column(Text)

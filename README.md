@@ -62,6 +62,11 @@ never sufficient authority for a sensitive operation.
 - CI across Python 3.12, 3.13, and 3.14, plus PostgreSQL invariant tests, dependency auditing, and image builds.
 - Invariant-focused test suite.
 
+## Seal authorization pilot
+
+Konfid can issue a short-lived proof for one exact Katalyst revision.
+See the [pilot contract](docs/SEAL_AUTHORIZATION.fr.md) for configuration and verification.
+
 ## Quick start (development)
 
 ```bash

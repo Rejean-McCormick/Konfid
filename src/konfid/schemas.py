@@ -170,6 +170,34 @@ class AccessResponse(BaseModel):
     reason_codes: list[str] = Field(default_factory=list)
 
 
+class SealAuthorizationRequest(BaseModel):
+    model_config = {"extra": "forbid", "strict": True}
+
+    operation_id: str = Field(min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+    tenant: str
+    project_ref: str = Field(min_length=1, max_length=256)
+    kristal_ref: str = Field(min_length=1, max_length=256)
+    revision: str = Field(min_length=1, max_length=256)
+    commitment: str = Field(min_length=1, max_length=256)
+    commitment_profile: str = Field(min_length=1, max_length=256)
+    manifest_digest: str | None = Field(default=None, pattern=r"^sha256:[0-9a-f]{64}$")
+    _tenant_v = field_validator("tenant")(_tenant)
+
+
+class SealAuthorizationResponse(BaseModel):
+    decision: Literal["ALLOW", "DENY", "BLOCKED", "STEP_UP_REQUIRED", "APPROVAL_REQUIRED"]
+    decision_id: str
+    reason_codes: list[str] = Field(default_factory=list)
+    expires_at: int | None = None
+    proof: str | None = None
+
+
+class PrincipalStatusUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    status: Literal["ACTIVE", "SUSPENDED"]
+
+
 class SecurityEventIn(BaseModel):
     tenant: str
     subject_ref: str | None = Field(default=None, max_length=64)

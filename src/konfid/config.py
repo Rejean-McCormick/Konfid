@@ -75,6 +75,12 @@ class Settings(BaseSettings):
     require_actor_assertion: bool = False
     require_actor_authorized_party: bool = False
 
+    # Dedicated Ed25519 key for the optional seal authorization contract.
+    seal_issuer: str | None = Field(default=None, min_length=1, max_length=256)
+    seal_key_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9._:-]{1,128}$")
+    seal_key_file: str | None = None
+    seal_ttl_seconds: int = Field(default=30, ge=1, le=60)
+
     # Policy / integrations
     policy_mode: str = "local"
     koa_policy_url: str | None = None
@@ -138,6 +144,9 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def secure_config(self):
+        signing = (self.seal_issuer, self.seal_key_id, self.seal_key_file)
+        if any(signing) and not all(signing):
+            raise ValueError("seal signing requires issuer, key ID and key file")
         if self.max_request_body_bytes < 16_384:
             raise ValueError("max_request_body_bytes is unreasonably small")
         if self.database_statement_timeout_ms < 500:

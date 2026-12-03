@@ -44,3 +44,7 @@ actor_principal = P123
 ```
 
 A Google user token is not a generic service credential.
+
+## Seal authorization
+
+See the [Katalyst pilot contract](SEAL_AUTHORIZATION.fr.md) for active federation bindings, principal suspension, and signed proofs.

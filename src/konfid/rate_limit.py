@@ -21,7 +21,7 @@ def route_limit(path: str) -> int:
         return s.rate_limit_admin_per_minute
     if path.startswith("/v1/responses") or path.startswith("/v1/approvals"):
         return s.rate_limit_response_per_minute
-    if path.startswith("/v1/access/evaluate"):
+    if path.startswith(("/v1/access/evaluate", "/v1/access/seal-authorizations")):
         return s.rate_limit_access_per_minute
     if path.startswith("/v1/security/events"):
         return s.rate_limit_telemetry_per_minute

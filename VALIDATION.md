@@ -1,5 +1,14 @@
 # Validation status — Konfid 0.3.0
 
+## Pilote d’autorisation du sceau — 3 décembre 2026
+
+- Tests SQLite : 57 réussis, dont 7 pour le pilote. Deux tests historiques réservés à PostgreSQL ont été ignorés.
+- Alembic : mise à niveau depuis `e61c8a7d2f04`, vérification du schéma, retour puis nouvelle mise à niveau réussis sur SQLite.
+- L’OpenAPI ajoute deux opérations et trois schémas. Les opérations et les schémas existants restent compatibles.
+- Qualification restante : fournisseur d’identité, kOA, clés et consommateur réels.
+
+## Validation historique du snapshot
+
 This file records what was **actually validated** in the generation environment and what still requires execution in the target CI/production environment. Konfid 0.3.0 is a **production-candidate reference implementation**, not an independent security certification.
 
 ## Locally validated

@@ -1,0 +1,10 @@
+{
+  "operation_id": "seal-demo-001",
+  "tenant": "demo",
+  "project_ref": "project-demo",
+  "kristal_ref": "kristal-demo",
+  "revision": "revision-1",
+  "commitment": "example-logical-commitment",
+  "commitment_profile": "test-fixture/1",
+  "manifest_digest": null
+}

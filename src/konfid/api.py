@@ -15,10 +15,10 @@ from .schemas import (
     AccessRequest, AccessResponse, AccountBindingCreate, ApprovalPolicyCreate,
     ApprovalReceiptIn, ContactEndpointCreate, DelegationCreate, DetectionFeedbackIn, DetectorDefinitionCreate, DetectorQualificationIn,
     DispatchRequest, GrantCreate, IdentityBindingCreate, IdentityResolveRequest,
-    PrincipalCreate, ResourceClassCreate, ResponseProposalIn, RiskSignalIn,
+    PrincipalCreate, PrincipalStatusUpdate, SealAuthorizationRequest, SealAuthorizationResponse, ResourceClassCreate, ResponseProposalIn, RiskSignalIn,
     RoleMailboxAssignmentCreate, RoleMailboxCreate, SecurityEventIn,
 )
-from .services import access, approval, detectors, directory, overwatch, response
+from .services import access, approval, detectors, directory, overwatch, response, seal
 from .services.audit_verify import verify_chain
 from .services.bootstrap import bootstrap_tenant
 from .utils import new_id
@@ -141,6 +141,35 @@ def get_principal(pid: str, db: DB, ctx: Annotated[CallerContext, Depends(requir
     if not p or p.tenant != ctx.tenant:
         raise HTTPException(404, "PRINCIPAL_NOT_FOUND")
     return p
+
+
+@router.put("/principals/{pid}/status")
+def update_principal_status(
+    pid: str, body: PrincipalStatusUpdate, db: DB,
+    ctx: Annotated[CallerContext, Depends(require_scope("directory:write"))],
+    x_konfid_actor_token: Annotated[str | None, Header()] = None,
+):
+    actor = _authorize_control_mutation(
+        db, ctx, x_konfid_actor_token, tenant=ctx.tenant,
+        action="directory.principal.status", target=pid,
+    )
+    principal = db.scalar(
+        select(Principal).where(Principal.id == pid, Principal.tenant == ctx.tenant).with_for_update()
+    )
+    if not principal:
+        raise HTTPException(404, "PRINCIPAL_NOT_FOUND")
+    if principal.status not in {"ACTIVE", "SUSPENDED"}:
+        raise HTTPException(409, "PRINCIPAL_STATUS_UNSUPPORTED")
+    if principal.status != body.status:
+        previous = principal.status
+        principal.status = body.status
+        audit.record(
+            db, tenant=ctx.tenant, actor=actor, caller=ctx.service, action="principal.status",
+            target=pid, outcome="SUCCESS", correlation_id=new_id("CORR"),
+            details={"previous": previous, "status": body.status},
+        )
+        db.commit()
+    return {"id": pid, "status": body.status}
 
 
 @router.post("/identity/bindings")
@@ -284,6 +313,15 @@ def evaluate_access(body: AccessRequest, db: DB, ctx: Annotated[CallerContext, D
     audit.record(db, tenant=body.tenant, actor=body.actor, caller=ctx.service, action=body.action, target=f"{body.resource.owner}:{body.resource.class_}:{body.resource.selector or ''}", outcome=result.decision, correlation_id=body.request_id, details={"policy": result.policy, "reasons": result.reason_codes, "scope": body.scope})
     db.commit()
     return result
+
+
+@router.post("/access/seal-authorizations", response_model=SealAuthorizationResponse)
+def authorize_seal(
+    body: SealAuthorizationRequest, db: DB,
+    ctx: Annotated[CallerContext, Depends(require_scope("access:seal"))],
+    x_konfid_actor_token: Annotated[str | None, Header()] = None,
+):
+    return seal.authorize(db, ctx, body, x_konfid_actor_token)
 
 
 @router.post("/security/events")

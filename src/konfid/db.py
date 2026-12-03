@@ -7,7 +7,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
 
-SCHEMA_HEAD = "e61c8a7d2f04"
+SCHEMA_HEAD = "b8146d382c19"
 
 
 class Base(DeclarativeBase):
