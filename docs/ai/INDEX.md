@@ -5,6 +5,28 @@
 <!-- kOA Doc Server · Docs IA · lot 03 · projet : konfid · proposition dérivée à valider -->
 # Navigation IA — konfid
 
+## Utiliser le dépôt actuel
+
+| Tâche | Point d'entrée et vérification |
+| --- | --- |
+| Vérifier un service déjà démarré | Le [contrat Koali](../../koali.integration.json) attend HTTP 200 sur `GET /live` et `GET /v1/ready`, au port local 8301 par défaut. Le [runbook](../RUNBOOK.md#readiness-failure) explique comment distinguer l'état du processus de celui de ses dépendances. Relever le profil et le port effectifs. |
+| Lancer un profil de développement | Suivre le [démarrage du README](../../README.md#quick-start-development) dans un environnement isolé. Son API autonome utilise le port 8080 et expose `/docs` pour explorer OpenAPI. Le jeton local et les scopes de démonstration sont réservés à ce profil. Vérifier la destination avant le bootstrap ou une migration Alembic, qui écrivent en base. |
+| Comprendre ou tester une opération | Partir de [l'authentification](../AUTH.md), des [intégrations](../INTEGRATIONS.md) et de [l'implémentation HTTP](../../src/konfid/api.py). Lire le parcours du principal, du tenant et du point d'application de la décision. Pour vérifier la surface HTTP, utiliser le test ciblé ci-dessous. Voir le [Makefile](../../Makefile) pour les contrôles plus larges. |
+| Intervenir sur une instance | Utiliser le [runbook](../RUNBOOK.md) et le [guide de production](../PRODUCTION.md). Sélectionner le tenant et la cible avant toute action. Le worker et `konfid process-outbox` peuvent livrer des effets en attente. `konfid export-audit` transmet des données au service d'audit configuré. Ces opérations, les migrations et les rotations nécessitent une autorisation adaptée à leur cible. |
+
+Pour tester l'API sous Windows, ouvrir un terminal PowerShell dédié avec les dépendances de test installées. La [fixture pytest](../../tests/conftest.py) recrée les tables sur l'URL configurée. Affecter explicitement une nouvelle base jetable avant de lancer le test.
+
+```powershell
+$konfidTestDb = Join-Path ([IO.Path]::GetTempPath()) ("konfid-test-" + [guid]::NewGuid() + ".db")
+$env:KONFID_DATABASE_URL = "sqlite:///" + $konfidTestDb.Replace('\', '/')
+$env:PYTHONPATH = 'src'
+python -m pytest -q tests/test_api_security.py
+```
+
+Consigner la révision, le profil, la commande ou la sonde, le statut et les contrôles effectués. Omettre les jetons et données d'audit privées des traces partagées. Les [résultats de validation](../../VALIDATION.md) sont liés à leur périmètre et à leur date.
+
+## Repères de la capture du 20 novembre 2026
+
 **Objet constaté :** Plan de contrôle de sécurité pour identité, autorisations contextuelles, risque, confinement gouverné et audit.
 
 **Frontière de responsabilité :** L’IdP authentifie, le moteur de politique décide, l’agent au point d’effet applique; Konfid ne devient pas un super-administrateur.
