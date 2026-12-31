@@ -15,10 +15,24 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.types import TypeDecorator
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
-from .utils import utcnow
+from .utils import as_utc_naive, utcnow
+
+
+class UTCDateTime(TypeDecorator):
+    """Keep the application's naive UTC convention across SQLite and PostgreSQL."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        return as_utc_naive(value)
+
+    def process_result_value(self, value, dialect):
+        return as_utc_naive(value)
 
 
 class Principal(Base):
@@ -29,8 +43,8 @@ class Principal(Base):
     display_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="ACTIVE", index=True)
     risk_state: Mapped[str] = mapped_column(String(32), default="NORMAL")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
 
 
 class IdentityBinding(Base):
@@ -48,8 +62,8 @@ class IdentityBinding(Base):
     assurance_capabilities: Mapped[list[str]] = mapped_column(JSON, default=list)
     status: Mapped[str] = mapped_column(String(32), default="ACTIVE")
     linked_by: Mapped[str] = mapped_column(String(128))
-    linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    last_verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    linked_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    last_verified_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
 
 class AccountBinding(Base):
@@ -63,7 +77,7 @@ class AccountBinding(Base):
     system: Mapped[str] = mapped_column(String(128))
     external_account_id: Mapped[str] = mapped_column(String(256))
     status: Mapped[str] = mapped_column(String(32), default="ACTIVE")
-    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    verified_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
 
 class ContactEndpoint(Base):
@@ -75,8 +89,8 @@ class ContactEndpoint(Base):
     value_normalized: Mapped[str] = mapped_column(String(512))
     verification_state: Mapped[str] = mapped_column(String(32), default="UNVERIFIED")
     purpose: Mapped[list[str]] = mapped_column(JSON, default=list)
-    valid_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    valid_from: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    valid_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
 
 class ResourceClass(Base):
@@ -104,8 +118,8 @@ class Grant(Base):
     resource_classes: Mapped[list[str]] = mapped_column(JSON, default=list)
     scope: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     constraints: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    valid_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    valid_from: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    valid_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     issued_by: Mapped[str] = mapped_column(String(128))
     policy_version: Mapped[str] = mapped_column(String(128), default="local/1")
     status: Mapped[str] = mapped_column(String(32), default="ACTIVE", index=True)
@@ -121,8 +135,8 @@ class Delegation(Base):
     resource_classes: Mapped[list[str]] = mapped_column(JSON, default=list)
     scope: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     constraints: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    valid_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    valid_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    valid_from: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    valid_until: Mapped[datetime] = mapped_column(UTCDateTime())
     max_chain_depth: Mapped[int] = mapped_column(Integer, default=1)
     reason: Mapped[str] = mapped_column(Text)
     issued_by: Mapped[str] = mapped_column(String(128))
@@ -146,8 +160,8 @@ class RoleMailboxAssignment(Base):
     tenant: Mapped[str] = mapped_column(String(128), index=True)
     mailbox_id: Mapped[str] = mapped_column(ForeignKey("role_mailboxes.id", ondelete="CASCADE"), index=True)
     principal_id: Mapped[str] = mapped_column(ForeignKey("principals.id", ondelete="CASCADE"), index=True)
-    valid_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    valid_from: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    valid_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     assigned_by: Mapped[str] = mapped_column(String(128))
     status: Mapped[str] = mapped_column(String(32), default="ACTIVE")
 
@@ -181,7 +195,7 @@ class SecurityEvent(Base):
     resource_class: Mapped[str | None] = mapped_column(String(256), nullable=True)
     count: Mapped[int] = mapped_column(Integer, default=1)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    occurred_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
 
 
 class RiskSignal(Base):
@@ -197,8 +211,8 @@ class RiskSignal(Base):
     detector_version: Mapped[str] = mapped_column(String(64))
     reason_codes: Mapped[list[str]] = mapped_column(JSON, default=list)
     evidence_refs: Mapped[list[str]] = mapped_column(JSON, default=list)
-    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    observed_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
     status: Mapped[str] = mapped_column(String(32), default="ACTIVE")
 
 
@@ -210,7 +224,7 @@ class DetectionFeedback(Base):
     analyst_principal: Mapped[str] = mapped_column(String(64), index=True)
     classification: Mapped[str] = mapped_column(String(32), index=True)
     justification: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
 
 
 class ApprovalPolicy(Base):
@@ -245,8 +259,8 @@ class ApprovalRequest(Base):
     policy_ref: Mapped[str] = mapped_column(String(128))
     threshold: Mapped[int] = mapped_column(Integer)
     state: Mapped[str] = mapped_column(String(32), default="OPEN", index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
 
 
 class ApprovalReceipt(Base):
@@ -261,8 +275,8 @@ class ApprovalReceipt(Base):
     decision: Mapped[str] = mapped_column(String(16))
     request_digest: Mapped[str] = mapped_column(String(128))
     auth_assurance: Mapped[str] = mapped_column(String(64))
-    auth_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    auth_time: Mapped[datetime] = mapped_column(UTCDateTime())
+    approved_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     justification: Mapped[str] = mapped_column(Text)
     policy_ref: Mapped[str] = mapped_column(String(128))
     orgo_case_ref: Mapped[str | None] = mapped_column(String(256), nullable=True)
@@ -280,14 +294,14 @@ class ResponseAction(Base):
     scope: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     rationale: Mapped[str] = mapped_column(Text)
     requester_auth_assurance: Mapped[str] = mapped_column(String(64), default="unknown")
-    requester_auth_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    requester_auth_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     state: Mapped[str] = mapped_column(String(32), default="PROPOSED", index=True)
     decision_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
     approval_request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     idempotency_key: Mapped[str] = mapped_column(String(128))
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    dispatched_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     operator_principal: Mapped[str | None] = mapped_column(String(64), nullable=True)
     final_receipt: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
@@ -307,12 +321,12 @@ class OutboxEvent(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     max_attempts: Mapped[int] = mapped_column(Integer, default=12)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
-    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    next_attempt_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, index=True)
     locked_by: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
-    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    dead_lettered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    published_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    dead_lettered_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
 
 class AuditHead(Base):
@@ -320,7 +334,7 @@ class AuditHead(Base):
     tenant: Mapped[str] = mapped_column(String(128), primary_key=True)
     last_sequence: Mapped[int] = mapped_column(Integer, default=0)
     last_digest: Mapped[str] = mapped_column(String(128), default="GENESIS")
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
 
 
 class AuditRecord(Base):
@@ -340,21 +354,21 @@ class AuditRecord(Base):
     event_digest: Mapped[str] = mapped_column(String(128))
     prev_digest: Mapped[str] = mapped_column(String(128))
     chain_digest: Mapped[str] = mapped_column(String(128), index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
     exported: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     export_attempts: Mapped[int] = mapped_column(Integer, default=0)
-    export_next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=True, index=True)
+    export_next_attempt_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), default=utcnow, nullable=True, index=True)
     export_last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     export_locked_by: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
-    export_locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
-    exported_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    export_locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True, index=True)
+    exported_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
 
 class RateLimitBucket(Base):
     __tablename__ = "rate_limit_buckets"
     bucket_key: Mapped[str] = mapped_column(String(128), primary_key=True)
-    window_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    window_started_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), index=True)
     count: Mapped[int] = mapped_column(Integer, default=0)
 
 
